@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ضبط الروبوت</title>
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#17211e;--soft:#5b6964;--line:#d3dad7;--acc:#0b6e5f;--accbg:#dff0ec;--warn:#9a5200;--warnbg:#fff0db;--stop:#c3261c;--go:#137a3b;--track:#c4cecb}
+@media (prefers-color-scheme:dark){:root{--bg:#111716;--card:#1a2321;--ink:#e8eeec;--soft:#9caca6;--line:#31403b;--acc:#55c4b0;--accbg:#173a34;--warn:#f0b266;--warnbg:#3b2a13;--stop:#d8392e;--go:#1b8a46;--track:#40514c}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+button,input{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:42px}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:1240px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{font-size:20px;margin:0}
+#conn{color:var(--soft);font-size:14px;flex:1;min-width:150px}
+#conn.ok{color:var(--acc);font-weight:600}
+#start,#stop{color:#fff;font-weight:700;border:0;min-width:112px}
+#start{background:var(--go)}#stop{background:var(--stop)}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
+#msg{max-width:1240px;margin:0 auto;padding:0 16px 10px}
+#msg div{padding:10px 14px;border-radius:8px;background:var(--accbg)}
+#msg.bad div{background:var(--warnbg);color:var(--warn);font-weight:600}
+main{max-width:1240px;margin:auto;padding:16px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 16px}
+h2{font-size:17px;margin:0 0 4px}
+.sub{color:var(--soft);font-size:14px;margin:0 0 10px}
+summary{cursor:pointer;font-weight:600;font-size:17px}
+summary+.sub{margin-top:6px}
+aside{position:sticky;top:78px}
+#state{font-size:21px;font-weight:700;margin:2px 0 10px;min-height:33px}
+.ir{display:flex;direction:ltr;gap:8px;justify-content:center;margin:0 0 12px}
+.ir i{width:34px;height:16px;border:2px solid var(--track);border-radius:4px}
+.ir i.on{background:var(--ink);border-color:var(--ink)}
+.car{display:grid;direction:ltr;grid-template-columns:1fr 92px 1fr;gap:6px 10px;text-align:center;align-items:center}
+.car .body{border:2px solid var(--soft);border-radius:10px;height:118px;display:grid;place-items:center;color:var(--soft);font-size:13px}
+.d{direction:rtl;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.d small{display:block;font-size:12px;font-weight:400;color:var(--soft)}
+.d.near{color:var(--stop)}
+#wheels{direction:ltr;width:100%;margin-top:12px;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#wheels td,#wheels th{padding:3px;text-align:center;border-top:1px solid var(--line);font-weight:400}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.act+.act{margin-top:8px}
+#dirty{font-size:14px;color:var(--warn);font-weight:600;min-height:22px;margin-top:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,230px) 124px 42px;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row label,.row .lb{font-weight:600}
+.row p{margin:0;color:var(--soft);font-size:13.5px;font-weight:400}
+.row input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+.num{display:flex;align-items:center;gap:6px;direction:ltr}
+.num input{width:74px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);text-align:center;font-variant-numeric:tabular-nums}
+.num span{font-size:13px;color:var(--soft);white-space:nowrap}
+.step{padding:0;width:42px;font-size:20px;line-height:1;display:none}
+.row .undo{padding:0;width:38px;min-height:38px;visibility:hidden}
+.row.chg .undo{visibility:visible}
+.row.chg{box-shadow:inset -4px 0 0 var(--acc);padding-inline-start:12px}
+.row.wait .num input{border-color:var(--warn)}
+.row.fail .num input{border:2px solid var(--stop)}
+.seg{display:flex;grid-column:2/4}
+.seg button{flex:1;border-radius:0;padding:6px}
+.seg button:first-child{border-radius:0 8px 8px 0}.seg button:last-child{border-radius:8px 0 0 8px}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
+.fix{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.fix button{text-align:right}
+.fix small{display:block;color:var(--soft);font-size:13px}
+#log{direction:ltr;text-align:left;height:210px;overflow:auto;background:var(--bg);border-radius:6px;padding:8px;font:12px/1.5 Consolas,monospace;white-space:pre-wrap;margin:10px 0}
+#help ol{margin:8px 0;padding-inline-start:22px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{position:static}}
+/* باللمس: السلايدر بيتحرك غصب عنك وانت بتنزّل في الصفحة، فبدّلناه بـ + و − */
+@media(max-width:620px),(pointer:coarse){
+.row input[type=range]{display:none}.step{display:block;min-height:46px;width:56px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.num input{width:84px;height:46px;font-size:18px}}
+@media(min-width:621px) and (pointer:coarse){.row{grid-template-columns:minmax(0,1fr) auto 42px}.seg{grid-column:2}.seg button{min-height:44px;min-width:104px}}
+#bar2{display:none}
+@media(max-width:900px){#bar2.on{display:flex;position:fixed;inset:auto 0 0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));gap:12px;align-items:center;justify-content:space-between;color:var(--warn);font-size:14px;font-weight:600}body{padding-bottom:76px}}
+@media(max-width:620px){
+.bar{padding:8px 12px;gap:8px}h1{font-size:17px}#conn{min-width:0;font-size:13px}
+#start,#stop{flex:1;min-height:48px;font-size:18px}#start{order:1}#stop{order:2;flex:2}.brk{flex-basis:100%;height:0}
+#msg{padding:0 12px 8px}#msg div{padding:7px 12px;font-size:14.5px}
+main{padding:12px;gap:0}section,details{padding:14px;margin-bottom:12px}
+.car .body{height:74px}.fix{grid-template-columns:minmax(0,1fr)}
+.row{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px 0}
+.row>div:first-child{grid-column:1}.row .undo{grid-column:2;grid-row:1;width:44px;min-height:44px}
+.num{grid-column:1/-1}
+.seg{grid-column:1/-1}.seg button{min-height:44px}
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>ضبط الروبوت</h1>
+  <span id="conn" role="status">مش متوصل</span>
+  <button id="connect" class="pri">وصّل بالعربية</button>
+  <button id="demo">جرّب من غير العربية</button>
+  <span class="brk"></span>
+  <button id="start" disabled>ابدأ</button>
+  <button id="stop" disabled title="أو اضغط Esc">قف</button>
+</div>
+<div id="msg" role="status" hidden><div></div></div></header>
+<main>
+<aside>
+  <section>
+    <h2>العربية دلوقتي</h2>
+    <div id="state">—</div>
+    <div class="ir" id="ir" title="حساسات الخط من الشمال لليمين"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="car">
+      <span></span><div class="d" id="uF">—</div><span></span>
+      <div class="d" id="uL">—</div><div class="body">العربية<br>من فوق</div><div class="d" id="uR">—</div>
+    </div>
+    <table id="wheels"><tr><th></th><th>FL</th><th>FR</th><th>RL</th><th>RR</th></tr>
+      <tr id="wr"><th>RPM</th><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr id="wp"><th>PWM</th><td>—</td><td>—</td><td>—</td><td>—</td></tr></table>
+  </section>
+  <section>
+    <h2>الحفظ والريسيت</h2>
+    <p class="sub">أي رقم بتغيّره بيشتغل على العربية فورًا، بس بيروح لما تفصل الكهربا لو ماحفظتش. الحفظ والريسيت بيوقفوا العربية.</p>
+    <div class="act"><button id="save" class="pri" disabled>احفظ على العربية</button></div>
+    <div class="act"><button id="reset" disabled>ارجع للإعدادات الأصلية</button></div>
+    <div id="dirty"></div>
+  </section>
+</aside>
+<div>
+  <section>
+    <h2>العربية بتعمل إيه غلط؟</h2>
+    <p class="sub">اضغط على المشكلة، وهغيّر الرقم المناسب خطوة صغيرة. جرّب بعد كل ضغطة.</p>
+    <div class="fix" id="fixes"></div>
+  </section>
+  <div id="groups"></div>
+  <details id="logbox"><summary>اللوج</summary>
+    <p class="sub">كل اللي العربية بتبعته. لو حصلت مشكلة نزّله وابعتهولي.</p>
+    <div class="act"><button id="dl">نزّل اللوج</button><button id="clr">امسح</button></div>
+    <div id="log"></div>
+  </details>
+  <details id="help"><summary>طريقة التوصيل</summary>
+    <ol>
+      <li>ارفع <bdi>MecanumLineTune.ino</bdi> على البورد. شيل أسلاك <bdi>HC-05</bdi> من <bdi>D0/D1</bdi> وقت الرفع.</li>
+      <li>من إعدادات البلوتوث في الموبايل أو اللابتوب، اعمل <bdi>Pair</bdi> لـ <bdi>HC-05</bdi>، والباسورد <bdi>1234</bdi> أو <bdi>0000</bdi>.</li>
+      <li>اقفل أي تطبيق أو جهاز تاني متوصل بالعربية، لأنها بتقبل توصيلة واحدة بس.</li>
+      <li><b>موبايل أندرويد:</b> افتح لينك الصفحة بـ <bdi>Chrome</bdi> (نسخة 137 أو أحدث)، ودوس «وصّل بالعربية» واختار <bdi>HC-05</bdi>. لو طلب إذن «الأجهزة القريبة» وافق عليه.</li>
+      <li><b>لابتوب:</b> افتحها بـ <bdi>Chrome</bdi> أو <bdi>Edge</bdi>. لو ظهر اتنين <bdi>COM</bdi> والأول ماردّش، جرّب التاني.</li>
+      <li>خلي الصفحة مفتوحة قدامك والعربية ماشية. لو خرجت منها التوصيل ممكن يقطع والعربية تفضل ماشية.</li>
+    </ol>
+  </details>
+</div>
+</main>
+<div id="bar2"><span>فيه تغييرات لسه ماتحفظتش</span><button id="save2" class="pri">احفظ</button></div>
+<script>
+'use strict';
+// name, label, hint, min, max, default, unit, k  (الرقم اللي بيتبعت = الرقم المعروض / k)
+const GROUPS=[
+['تتبع الخط','',1,[
+ ['bs','سرعة المشي','السرعة على الخط المستقيم',20,100,50,'%'],
+ ['kp','قوة التصحيح','زوّد لو بترجع للخط ببطء، وقلّل لو بتتهز يمين وشمال',0,60,16],
+ ['kd','تهدئة الاهتزاز','زوّد لو بتتهز، ولو زاد أوي الحركة بتنتش',0,60,12],
+ ['tw','أقصى قوة لف','قلّل لو اللفة عنيفة',10,100,40,'%'],
+ ['cl','السرعة في الكيرف','نسبة من سرعة المشي. قلّل لو بتطلع برّه في الكيرف',20,100,45,'%'],
+ ['cw','اللف لما الخط يفلت','زوّد لو بتفقد الخط في الزوايا',10,100,45,'%'],
+]],
+['تفادي العوائق','المسافات بالسنتي زي ما الحساس بيقراها',1,[
+ ['on','تفادي العوائق','اقفله لو عايز تجرّب الخط لوحده',0,1,1,'',1,[[1,'شغال'],[0,'مقفول']]],
+ ['ob','مسافة الوقوف','يقف لما العائق يبقى أقرب من كده',8,60,15,'سم'],
+ ['cx','البعد عن العائق من الجنب','زوّد لو بتحك في العائق وهي معدية',0,30,5,'سم'],
+ ['px','زيادة قدام قبل الرجوع','زوّد لو ضهر العربية بيخبط وهي راجعة للخط',5,60,18,'سم'],
+ ['wl','مسافة الأمان من الحيطة','يبطّل يقرّب من الحيطة عند القراية دي',5,20,7,'سم'],
+ ['ao','سرعة الخروج بالجنب','قلّل لو بتتزحلق أو بتلف وهي ماشية بالجنب',20,80,40,'%'],
+ ['af','السرعة جنب العائق','وهي ماشية قدام وبتعدي منه',20,80,40,'%'],
+ ['ab','سرعة الرجوع للخط','قلّل لو بتعدي الخط وهي راجعة',15,80,30,'%'],
+]],
+['تفادي العوائق: أرقام متقدمة','سيبها زي ما هي إلا لو عندك مشكلة محددة',0,[
+ ['hz','يبدأ يهدّي بدري بقد إيه','قبل مسافة الوقوف',0,60,25,'سم'],
+ ['pz','الوقفة قدام العائق','وقت القرايات ما تثبت',100,1500,400,'ms',10],
+ ['at','وقفة بين كل حركة والتانية','',50,1000,100,'ms',10],
+ ['oh','تأكيد إن قدام فضي','زيادة على مسافة الوقوف',5,40,15,'سم'],
+ ['dd','تفضيل الشمال','اليمين لازم يبقى أوسع بأكتر من كده عشان ياخده',0,30,5,'سم'],
+ ['ik','يبعد وهو ماشي','لو العائق أقرب من كده',5,30,10,'سم'],
+ ['it','يقف ويبعد','لو العائق أقرب من كده',3,15,6,'سم'],
+ ['kv','قوة الإبعاد','',0,60,20,'%'],
+ ['lo','يهدّي جنب الحيطة','من المسافة دي',10,60,25,'سم'],
+ ['nr','أقل خروج جنب الحيطة','بعد ما قدام يفضى',0,30,8,'سم'],
+ ['hk','تعديل الميل جنب الحيطة','',0,30,10],
+ ['ie','حساس الجنب شايف العائق','أبعد من كده يعتبرها حيطة',10,60,25,'سم'],
+ ['jd','نهاية العائق','القراية زادت كده مرة واحدة يبقى خلص',5,40,12,'سم'],
+ ['pi','حاجة قدامه وهو بيعدي','يخرج بالجنب تاني لو أقرب من كده',8,40,15,'سم'],
+ ['pb','المشي لو الجنب ماشافش حاجة','',20,150,55,'سم'],
+ ['om','أقصى خروج عن الخط','',30,200,90,'سم'],
+]],
+['الموتورات والـ PID','دي أرقام الموتورات نفسها. غيّرها والعربية مرفوعة عن الأرض الأول',0,[
+ ['mw','اللف بـ','',2,4,2,'',1,[[2,'عجلتين قدام'],[4,'الأربع عجلات']]],
+ ['rp','بداية ناعمة','وقت الوصول للسرعة بعد «ابدأ»',0,2000,800,'ms',10],
+ ['cm','مدة اللف لما الخط يفلت','بعدها بيكمّل قدام',0,2500,800,'ms',10],
+ ['rf','قوة العجل اللي ورا','',50,150,100,'%'],
+ ['gp','Kp','',0,3,.35,'',.01],
+ ['gi','Ki','',0,10,1.2,'',.01],
+ ['gd','Kd','',0,.2,.02,'',.01],
+ ['gf','Kf (PWM لكل RPM)','',0,3,1.25,'',.01],
+ ['gs','Ks (أقل PWM يحرّك)','',0,80,20,'',.01],
+]]];
+// المشكلة ← الأرقام اللي بتتغير (بالزيادة أو النقصان)
+const FIXES=[
+ ['بتحك في العائق وهي معدية',{cx:5}],
+ ['ضهرها بيخبط وهي راجعة للخط',{px:4}],
+ ['بتخبط في العائق من قدام',{ob:3,hz:5}],
+ ['بتبعد عن العائق زيادة',{cx:-2}],
+ ['بتلمس الحيطة',{wl:1}],
+ ['بتعدي الخط وهي راجعة',{ab:-4}],
+ ['بتتزحلق أو تلف وهي بالجنب',{ao:-5}],
+ ['بتتهز على الخط',{kp:-2,kd:2}],
+ ['بتفقد الخط في الكيرف',{cl:-5,cw:5}],
+];
+const STATES={STOP:'واقفة',FWD:'ماشية على الخط',LEFT:'بتلف شمال',RIGHT:'بتلف يمين',FWD_LOST:'مش شايفة الخط، مكمّلة قدام',CURVE_L:'بتدوّر على الخط شمال',CURVE_R:'بتدوّر على الخط يمين',OBS_STOP:'وقفت عند العائق',OUT_L:'بتخرج شمال',OUT_R:'بتخرج يمين',PASS:'بتعدي من العائق',ALONG:'العائق جنبها',TAIL:'بتكمّل لحد ما ضهرها يعدي',BACK_L:'راجعة للخط (شمال)',BACK_R:'راجعة للخط (يمين)',MERGE:'بتدخل على الخط',BLOCKED:'مقفولة من الناحيتين، وقفت'};
+
+const $=id=>document.getElementById(id), P={};
+let link=null, ready=false, retry=null, dirty=false, quiet=null, inflight=null, saving=null, logs=[];
+const queue=new Map();
+
+// ---------- الواجهة ----------
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const show=(p,v)=>+(v*p.k).toFixed(2);
+GROUPS.forEach(([title,sub,open,items])=>{
+  const box=el(open?'section':'details');
+  box.append(el(open?'h2':'summary','',title));
+  if(sub)box.append(el('p','sub',sub));
+  items.forEach(([n,label,hint,min,max,def,unit='',k=1,opts])=>{
+    const p=P[n]={n,label,k,min:Math.round(min/k),max:Math.round(max/k),def:Math.round(def/k),opts};
+    p.val=p.def;
+    const row=p.row=el('div','row'),lb=el('div'),id='i_'+n;
+    const l=el(opts?'span':'label','lb',label);if(!opts)l.htmlFor=id;
+    lb.append(l);if(hint)lb.append(el('p','',hint));
+    row.append(lb);
+    if(opts){
+      const seg=el('div','seg');seg.setAttribute('role','group');seg.setAttribute('aria-label',label);
+      p.btns=opts.map(([v,t])=>{const b=el('button','',t);b.onclick=()=>edit(p,v);seg.append(b);return[v,b]});
+      row.append(seg);
+    }else{
+      const r=p.range=el('input'),i=p.input=el('input'),w=el('div','num');
+      r.type='range';i.type='number';i.id=id;r.setAttribute('aria-label',label);
+      for(const x of[r,i]){x.min=show(p,p.min);x.max=show(p,p.max);x.step=k}
+      r.oninput=()=>edit(p,Math.round(r.value/k));
+      i.onchange=()=>{const v=parseFloat(i.value);if(isNaN(v))paint(p);else edit(p,Math.round(v/k))};
+      const st=(t,d,a)=>{const b=el('button','step',t);b.setAttribute('aria-label',a+' '+label);
+        const go=()=>edit(p,p.val+d*Math.max(1,Math.round((p.max-p.min)/100)));let h,held;
+        const off=()=>{clearTimeout(h);clearInterval(h)};                          // ضغطة طويلة = تكرار
+        b.onpointerdown=()=>{held=false;off();h=setTimeout(()=>{held=true;h=setInterval(go,110)},450)};
+        b.onpointerup=b.onpointercancel=b.onpointerleave=off;b.oncontextmenu=e=>e.preventDefault();
+        b.onclick=()=>{if(!held)go();held=false};return b};
+      w.append(st('−',-1,'قلّل'),i,st('+',1,'زوّد'),el('span','',unit));row.append(r,w);
+    }
+    const u=el('button','undo','↺');u.title='رجّع الرقم ده بس للأصلي ('+(opts?opts.find(o=>o[0]===p.def)[1]:show(p,p.def))+')';
+    u.setAttribute('aria-label',u.title);u.onclick=()=>edit(p,p.def);
+    row.append(u);box.append(row);paint(p);
+  });
+  $('groups').append(box);
+});
+FIXES.forEach(([t,d])=>{
+  const b=el('button','',t),s=el('small');b.append(s);b.disabled=true;
+  const text=()=>s.textContent=Object.keys(d).map(n=>{const p=P[n],v=next(p,d[n]);
+    return p.label+': '+(v===p.val?show(p,v)+' (وصل للآخر)':'من '+show(p,p.val)+' لـ '+show(p,v))}).join('، ');
+  const next=(p,x)=>Math.min(p.max,Math.max(p.min,p.val+x));
+  b.onclick=()=>Object.keys(d).forEach(n=>edit(P[n],next(P[n],d[n])));
+  b.refresh=text;$('fixes').append(b);text();
+});
+function paint(p){
+  if(p.opts)p.btns.forEach(([v,b])=>b.setAttribute('aria-pressed',v===p.val));
+  else{p.range.value=show(p,p.val);p.input.value=show(p,p.val)}
+  p.row.classList.toggle('chg',p.val!==p.def);
+  for(const b of $('fixes').children)b.refresh();
+}
+function lock(){
+  $('groups').querySelectorAll('input,button').forEach(x=>x.disabled=!ready);
+  for(const b of $('fixes').children)b.disabled=!ready;
+  $('start').disabled=!ready;$('save').disabled=$('save2').disabled=$('reset').disabled=!ready||!!saving;
+  $('stop').disabled=!link;
+  $('connect').textContent=link?'افصل':'وصّل بالعربية';
+  $('demo').hidden=!!link;
+}
+let sayT;
+function say(t,bad){clearTimeout(sayT);if(t&&!bad)sayT=setTimeout(()=>say(''),6000);$('msg').hidden=!t;$('msg').className=bad?'bad':'';$('msg').firstElementChild.textContent=t||''}
+function status(t,ok){$('conn').textContent=t;$('conn').className=ok?'ok':''}
+function setDirty(v){dirty=v;$('dirty').textContent=v?'فيه تغييرات لسه ماتحفظتش':'';$('bar2').classList.toggle('on',v)}
+
+// ---------- إرسال الأرقام: واحد واحد، وبنستنى العربية تأكد كل رقم ----------
+function edit(p,v){
+  v=Math.min(p.max,Math.max(p.min,v));
+  if(!ready){paint(p);return}
+  if(v===p.val){paint(p);return}
+  p.val=v;paint(p);setDirty(true);if(!$("msg").classList.contains("bad"))say("");
+  p.row.classList.remove('fail');p.row.classList.add('wait');
+  queue.set(p.n,v);pump();
+}
+function pump(){
+  if(inflight||!link||!queue.size)return;
+  const[n,v]=queue.entries().next().value;queue.delete(n);
+  inflight={n,v,tries:0};fire();
+}
+function fire(){
+  const f=inflight;if(!f||!link)return;
+  if(f.tries++===4){
+    inflight=null;P[f.n].row.classList.replace('wait','fail');
+    say('العربية ماأكدتش «'+P[f.n].label+'». اتأكد إنها شغالة وقريبة، وغيّر الرقم تاني.',true);pump();return;
+  }
+  link.write('\n'+f.n+f.v+'\n');f.timer=setTimeout(fire,900);
+}
+function gotValue(n,v){
+  const p=P[n];if(!p)return;
+  p.seen=true;
+  if(inflight&&inflight.n===n){
+    if(v!==inflight.v)return;                       // قديم أو اتلخبط في الطريق: المؤقت هيبعته تاني
+    clearTimeout(inflight.timer);inflight=null;
+    if(!queue.has(n))p.row.classList.remove('wait','fail');
+    pump();return;
+  }
+  if(queue.has(n))return;
+  p.row.classList.remove('wait','fail');
+  if(p.val!==v){p.val=v;paint(p)}
+}
+
+// ---------- قراية العربية ----------
+function gotLine(line){
+  line=line.trim();if(!line)return;
+  clearTimeout(quiet);
+  log(line);
+  let m;
+  if(m=line.match(/^=([a-z]{2})(-?\d+)$/)){gotValue(m[1],+m[2]);checkReady();return}
+  if(line==='=saved'){saved();return}
+  if(line==='# TUNE ready'){                         // البورد اشتغل من الأول
+    if(ready)say('العربية قفلت واشتغلت تاني، فرجعت لآخر أرقام محفوظة.',true);
+    dropQueue();setDirty(false);ask();return}
+  if(m=line.match(/^IR:\[([01]{5})\] ST:(\S+) US:F(\S+) L(\S+) R(\S+)/)){
+    [...$('ir').children].forEach((x,i)=>x.classList.toggle('on',m[1][i]==='1'));
+    $('state').textContent=STATES[m[2]]||m[2];
+    dist('uF',m[3],P.ob.val);dist('uL',m[4],P.wl.val);dist('uR',m[5],P.wl.val);
+    ['FL','FR','RL','RR'].forEach((w,i)=>{
+      const q=line.match(new RegExp(w+':(?:r(-?\\d+)/)?p(-?\\d+)'));if(!q)return;
+      $('wr').cells[i+1].textContent=q[1]??'—';$('wp').cells[i+1].textContent=q[2]});
+  }
+}
+function dist(id,v,near){
+  const e=$(id);e.textContent=v==='--'?'مفيش رد':+v>=400?'فاضي':v+' سم';
+  e.classList.toggle('near',v!=='--'&&+v<near);
+}
+function log(t){
+  const s=new Date().toLocaleTimeString('en-GB')+'.'+String(Date.now()%1000).padStart(3,'0')+' '+t;
+  logs.push(s);if(logs.length>40000)logs.splice(0,5000);
+  if($('logbox').open)paintLog();
+}
+function paintLog(){const L=$('log');L.textContent=logs.slice(-150).join('\n');L.scrollTop=L.scrollHeight}
+
+// بيسأل عن كل الأرقام لحد ما توصل كلها
+function ask(){
+  ready=false;lock();clearInterval(retry);let n=0;
+  Object.values(P).forEach(p=>p.seen=false);
+  const go=()=>{
+    if(!link)return clearInterval(retry);
+    if(++n>7){clearInterval(retry);
+      say(logs.some(l=>/ IR:\[/.test(l))?'العربية متوصلة بس الكود اللي عليها مش بيدعم الصفحة. ارفع MecanumLineTune.ino الأول.'
+        :'مفيش رد من العربية. اتأكد إنها شغالة، ولو فيه COM تاني لـ HC-05 افصل وجرّبه.',true);return}
+    link.write('\np\n')};
+  go();retry=setInterval(go,1500);
+}
+function checkReady(){
+  if(ready||!Object.values(P).every(p=>p.seen))return;
+  clearInterval(retry);ready=true;lock();status(link.name,true);
+  const c=Object.values(P).filter(p=>p.val!==p.def).length;
+  if($('msg').hidden||/مفيش رد|مش بيدعم|بوصّل|برجّع/.test($('msg').textContent))
+    say(c?'اتوصلت. فيه '+c+' رقم مختلف عن الأصلي، ومتعلّم عليهم.':'اتوصلت، وكل الأرقام على الإعدادات الأصلية.');
+}
+function dropQueue(){
+  queue.clear();if(inflight)clearTimeout(inflight.timer);inflight=null;
+  if(saving){clearTimeout(saving.timer);saving=null}
+  Object.values(P).forEach(p=>p.row.classList.remove('wait','fail'));
+}
+
+// ---------- الحفظ والريسيت ----------
+function store(cmd){
+  if(!ready||saving)return;
+  if(cmd==='r')dropQueue();
+  else if(inflight||queue.size){setTimeout(()=>store(cmd),200);return}
+  saving={cmd,timer:setTimeout(()=>{saving=null;lock();say('العربية ماأكدتش '+(cmd==='r'?'الريسيت':'الحفظ')+'. جرّب تاني.',true)},4000)};
+  lock();link.write('\n'+cmd+'\n');
+}
+function saved(){
+  const c=saving&&saving.cmd;if(saving)clearTimeout(saving.timer);saving=null;setDirty(false);lock();
+  say(c==='r'?'رجعت للإعدادات الأصلية واتحفظت.':'اتحفظ على العربية، ومش هيضيع لما تفصل الكهربا.');
+}
+$('save').onclick=$('save2').onclick=()=>store('w');
+let armed=null;
+const disarm=()=>{clearTimeout(armed);armed=null;$('reset').textContent='ارجع للإعدادات الأصلية'};
+$('reset').onclick=()=>{
+  if(armed){disarm();store('r');return}
+  $('reset').textContent='متأكد؟ اضغط تاني للريسيت';armed=setTimeout(disarm,4000);
+};
+const halt=()=>link&&link.write('\nS\n');
+$('start').onclick=()=>link&&link.write('\nF\n');
+$('stop').onclick=halt;
+addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();halt()}});
+$('dl').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([
+  '# '+Object.values(P).map(p=>p.n+p.val).join(' ')+'\n'+logs.join('\n')],{type:'text/plain'}));
+  a.download='robot_log.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('clr').onclick=()=>{logs=[];paintLog()};
+$('logbox').ontoggle=paintLog;
+
+// ---------- التوصيل ----------
+// الشاشة ماتقفلش والعربية متوصلة، لأن قفلها ممكن يقطع البلوتوث
+let wake=null;
+async function awake(){if(link&&!wake&&'wakeLock' in navigator&&document.visibilityState==='visible')try{
+  wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>wake=null;if(!link)wake.release()}catch(e){}}
+document.addEventListener('visibilitychange',awake);
+function attached(l){link=l;logs=[];status('بوصّل…');say('بوصّل وبقرا الأرقام من العربية…');ask();awake()}
+function detached(why){
+  if(!link)return;
+  link=null;ready=false;if(wake)wake.release();clearInterval(retry);clearTimeout(quiet);dropQueue();setDirty(false);disarm();lock();status('مش متوصل');$('state').textContent='—';
+  say(why||'',!!why);
+}
+async function openSerial(){
+  if(!('serial' in navigator)){say(!isSecureContext||/^content/.test(location.protocol)?'الصفحة لازم تتفتح من لينك https عشان تقدر تتوصل.'
+    :/iPhone|iPad/.test(navigator.userAgent)?'الآيفون مابيدعمش التوصيل ده. استخدم موبايل أندرويد أو لابتوب.'
+    :'المتصفح ده مابيدعمش التوصيل. استخدم Chrome محدّث (على الأندرويد من نسخة 137) أو Edge على اللابتوب.',true);return}
+  let port;
+  try{port=await navigator.serial.requestPort()}catch(e){return}                   // قفل القايمة من غير اختيار
+  status('بوصّل…');$('connect').disabled=true;
+  try{await port.open({baudRate:9600})}
+  catch(e){status('مش متوصل');say('مقدرتش أفتح البورت ده. اقفل أي برنامج تاني متوصل بالعربية، أو جرّب COM تاني.',true);return}
+  finally{$('connect').disabled=false}
+  const w=port.writable.getWriter(),r=port.readable.getReader(),enc=new TextEncoder(),dec=new TextDecoder();
+  let closed=false;
+  const l={name:'متوصل بالعربية',
+    write:s=>w.write(enc.encode(s)).catch(()=>end('التوصيل اتقطع.')),
+    close:()=>end('')};
+  async function end(why){
+    if(closed)return;closed=true;
+    if(link===l)detached(why);
+    await r.cancel().catch(()=>{});try{r.releaseLock()}catch(e){}
+    try{w.releaseLock()}catch(e){}
+    await port.close().catch(()=>{});
+  }
+  attached(l);
+  let buf='';
+  try{for(;;){
+    const{value,done}=await r.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    let i;while((i=buf.indexOf('\n'))>=0){gotLine(buf.slice(0,i));buf=buf.slice(i+1)}
+    if(buf.length>500)buf='';
+  }}catch(e){}
+  end('التوصيل اتقطع. العربية ممكن تكون لسه ماشية، فوقّفها بإيدك.');
+}
+$('connect').onclick=()=>link?link.close():openSerial();
+
+// ---------- تجربة من غير العربية ----------
+$('demo').onclick=()=>{
+  const v={},out=[];let run=false,t=0;
+  const facts=()=>Object.values(P).forEach(p=>v[p.n]=p.def);facts();
+  const dump=()=>Object.keys(v).forEach(n=>out.push('='+n+v[n]));
+  const steps=[['00100','FWD',400],['00100','FWD',60],['01100','LEFT',35],['00100','OBS_STOP',14],['00000','OUT_L',200],['00000','ALONG',400],['00000','TAIL',400],['00000','BACK_R',400],['00100','FWD',400]];
+  const a=setInterval(()=>{for(let i=0;i<8&&out.length;i++)gotLine(out.shift())},60);
+  const b=setInterval(()=>{const s=run?steps[(t++>>2)%steps.length]:['00100','STOP',400];const w=run?90:0;
+    out.push(`IR:[${s[0]}] ST:${s[1]} US:F${s[2]} L${s[1]==='ALONG'?120:48} R${s[1]==='ALONG'?11:62} FL:r${w}/p${w+30} FR:r${w}/p${w+28} RL:p${w+30} RR:p${w+30} `)},250);
+  attached({name:'وضع التجربة (مفيش عربية)',
+    write:s=>{const c=s.trim(),m=c.match(/^([a-z]{2})(\d+)$/);
+      if(c==='p')dump();else if(c==='F'){run=true;out.push('# STARTED')}else if(c==='S'){run=false;out.push('# STOPPED')}
+      else if(c==='w'||c==='r'){run=false;if(c==='r')facts();out.push('=saved');dump()}
+      else if(m&&m[1] in v){v[m[1]]=+m[2];out.push('='+c)}},
+    close(){clearInterval(a);clearInterval(b);detached('')}});
+};
+lock();
+</script>
+</body>
+</html>
